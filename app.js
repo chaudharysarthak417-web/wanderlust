@@ -44,6 +44,8 @@ app.use(methodOverride("_method"));
 app.engine("ejs",ejsMate);
 app.use(express.static(path.join(__dirname,"/public")));
 
+const s = process.env.SECRET || "";
+console.log("SECRET check:", s.length, /[A-Z]/.test(s), /[a-z]/.test(s), /\d/.test(s), /[^A-Za-z0-9]/.test(s));
 
 const store = MongoStore.create({
     mongoUrl:db_URL,

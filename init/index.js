@@ -1,28 +1,35 @@
-const mongoose = require('mongoose');
-const initData = require('./data.js');
-const Listing = require('../models/listing.js');
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
-const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
+const mongoose = require("mongoose");
+const initData = require("./data.js");
+const Listing = require("../models/listing.js");
+const User = require("../models/user.js");
 
-main().then(() => {
-    console.log("MongoDB connected");
-}).catch((err) => {
-    console.log(err);
-});
+const MONGO_URL = process.env.ATLASDB_URL; // .env wala naam likho
+
+const initDB = async () => {
+    const owner = await User.findOne();
+    if (!owner) {
+        console.log("Pehle live site par signup karo, phir dobara chalao");
+        return;
+    }
+
+    await Listing.deleteMany({});
+    const listings = initData.data.map((obj) => ({
+        ...obj,
+        owner: owner._id,
+        image: { url: obj.image, filename: "listingimage" },
+    }));
+    await Listing.insertMany(listings);
+    console.log(`${listings.length} listings added, owner: ${owner.username}`);
+};
 
 async function main() {
     await mongoose.connect(MONGO_URL);
+    console.log("MongoDB connected");
+    await initDB();
+    await mongoose.disconnect();
 }
 
-const initDB = async () => {
-    await Listing.deleteMany({});
-    initData.data = initData.data.map((obj) => ({
-        ...obj,
-        owner: "6adb3e28d3a5e2a8d3279442",
-        image: { url: obj.image, filename: "listingimage" },
-    }));
-    await Listing.insertMany(initData.data);
-    console.log("Database initialized with sample data");
-};
-
-initDB();
+main().catch((err) => console.log(err));
